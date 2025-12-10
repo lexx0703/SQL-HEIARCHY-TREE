@@ -1,0 +1,31 @@
+SELECT
+    LEVEL,
+    CASE
+        WHEN LEVEL = 1 THEN c.surname || ' ' || c.name || ' ' || c.second_name
+        ELSE TO_CHAR(c.date_start, 'YYYY/MM/DD') || '-' || TO_CHAR(c.date_end, 'YYYY/MM/DD') || ' | ' || TO_CHAR(c.price) || ' | ' || TO_CHAR(c.amount) || ' штук | ' || c.total
+    END AS title,
+    c.order_id AS "Order ID",
+    c.courier_id AS "Courier ID",
+    TO_CHAR(c.date_start, 'YYYY/MM/DD') || '-' || TO_CHAR(c.date_end, 'YYYY/MM/DD') || ' | ' || TO_CHAR(c.price) || ' | ' || TO_CHAR(c.amount) || ' штук | ' || c.total AS value
+FROM (
+    SELECT
+        Couriers.id AS courier_id,
+        Couriers.surname,
+        Couriers.name,
+        Couriers.second_name,
+        Orders.id AS order_id,
+        Orders.date_start,
+        Orders.date_end,
+        Orders.price,
+        Orders.amount,
+        Orders.total,
+        Orders.couriers_id
+    FROM Couriers
+    JOIN Orders ON Couriers.id = Orders.couriers_id
+) c
+START WITH c.courier_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM Orders o WHERE o.couriers_id = c.courier_id AND o.id < c.order_id
+)
+CONNECT BY NOCYCLE PRIOR c.courier_id = c.couriers_id AND PRIOR c.order_id != c.order_id
+AND LEVEL <= 2
+ORDER SIBLINGS BY c.courier_id, c.date_end;
